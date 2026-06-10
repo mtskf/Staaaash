@@ -6,7 +6,7 @@
 
 - [ ] TDD followed (tests written before implementation)
 - [ ] Tests & Build passes
-- [ ] `dev-docs/` updated (e.g. SPEC, ARCHITECTURE, CHANGELOG, DECISIONS, TODO)
+- [ ] `.claude/docs/` updated (e.g. SPEC, ARCHITECTURE, CHANGELOG, DECISIONS, TODO)
 - [ ] Code is refactored (no duplication, clean structure)
 
 ## Related Issues

@@ -13,13 +13,29 @@
 
 ## Active
 
-- [ ] ⚠️🔧[M] Single Source of Truth: React stateの更新を`chrome.storage.onChanged`のみに統一。`initFirebaseSync`コールバック、`localWriteInProgress`、`pendingRemoteData`等を削除し、race conditionの根本原因を解消。
+- [ ] 🚨🐛[M] 入力境界の実行時バリデーション: `importData` (storage.ts:465) と `getGroupsFromFirebase` (firebase.ts:124) が型アサーションのみで、不正/破損データが 3-way merge 経由で全デバイスに伝播し得る。共通の型ガード（`id`/`title`/`items` 必須、`url` は http/https のみ許可）を追加。restore 時の `chrome.tabs.create` / `chrome.windows.create` への防御も兼ねる。
+
+- [ ] ⚠️🐛[S] `processRemoteData` の並行実行ガード: storage.ts:408-413 で `localWriteInProgress` 解除後、Firebase callback 直接実行と `processPendingRemoteData` が並行し得る（await 境界で interleave）。mutex/直列キューで `processRemoteData` を直列化。
+- [ ] ⚠️🔧[M] `sync.ts` デッドコード解消: 本番コードから未参照（`sync.test.ts` のみが import）。ARCHITECTURE.md 記載の retry/exponential backoff は実質無効化されている。`storage.ts` の sync ロジックへ統合して retry を復活させるか、削除してドキュメント修正するかを判断。
+- [ ] ⚠️🐛[S] DnD グループ並び替えの pinned 境界チェック: useDashboardDnD.ts:115-121 が `arrayMove` + order 再割当のみで、logic.ts の `reorderGroup`（境界チェック付き、PR #35 で抽出済み）を使っていない。pinned↔unpinned 跨ぎドラッグで order 不整合の可能性。`reorderGroup` を再利用する。
+- [ ] ⚠️🔧[S] Firebase REST の auth トークンを URL クエリからヘッダーへ: firebase.ts:112 の `?auth=${token}` はログ/履歴に残るリスク。RTDB REST が `Authorization: Bearer` + ID token をサポートするか検証の上移行。
+
+- [ ] 💡🔧[S] `App.tsx` named export 化: `export default App` (App.tsx:13) が CLAUDE.md の「named exports のみ」に違反。main.tsx の import も更新。
+- [ ] 💡🔧[S] pinned-first ソートロジックの重複統合: useGroups.ts:21 / useKeyboardNav.ts:108,129 / useDashboardDnD.ts:168 に同一の「pinned→order ソート」が4箇所重複。logic.ts に純粋関数として抽出して共有。
+- [ ] 💡🔧[S] `constants.ts` 整理: 全5定数が本番コード未使用。`STORAGE_KEY`('staaaash-storage') は storage.ts の `LOCAL_STORAGE_KEY`('staaaash_groups') と値も不一致、`DND_TYPE_*`('group'/'tab') はコード直書きの 'Group'/'Tab' と大文字小文字も不一致。削除するか参照に統一。
+- [ ] 💡🔧[S] GroupCard.tsx:145 の無意味な三項演算子 `group.collapsed ? "h-auto" : "h-auto"` を削除（または意図した高さ制御を実装）。
+- [ ] 💡✅[S] `formatRelativeTime` テスト追加: utils.ts:9 の時間帯境界（分/時間/昨日判定の重複ロジック/7日/月跨ぎ）。現状テストゼロで i18n キーの取り違えに気づけない。
+- [ ] 💡✅[M] firebase.test.ts 正常系拡充: auth モックが常に `currentUser: null` のため token 有効パスが全滅。`getGroupsFromFirebase`（200/null/4xx/network error）、`saveGroupsToFirebase`（成功/失敗 throw）、`signInWithGoogle` 成功系をカバー。
+- [ ] 💡✅[M] useKeyboardNav テスト拡充: 現6件のみ。Enter/⌘Enter/Delete/P/Shift+矢印（タブ並び替え・グループ間移動・グループ並び替え）/←→/⌘F が未カバー。
+- [ ] 💡📚[S] ARCHITECTURE.md 更新: sync.ts の扱い（デッドコード）、Key Modules の不足（firebase.ts, migration.ts）、Sync Strategy の記述を実装（storage.ts 内の startSync/stopSync）に合わせる。sync.ts 解消タスクとセットで。
+- [ ] 💡❓[I] index.css カスタム CSS と CLAUDE.md の矛盾解消: `@layer components`（empty-state-bg, card-enhanced 等7クラス）が「no custom CSS files」と矛盾。Tailwind ユーティリティ化するか、CLAUDE.md を「@layer 許可」に更新するか方針決定。
+- [ ] 💡❓[I] OAuth implicit flow → code+PKCE 移行調査: firebase.ts:40 の `response_type=token` は deprecated (RFC 9700)。`launchWebAuthFlow` での PKCE 対応可否と Google クライアントタイプ制約を調査。
 
 ---
 
 ## ✅ Done
 
-- [x] 🚨✨[H] グループ作成時にタイトル入力欄が画面中央にスクロールされる: `GroupCard.tsx` の `autoFocusName` useEffect内にスクロール処理を追加し、`element.scrollIntoView({ behavior: 'smooth', block: 'center' })` を呼び出す。`prefers-reduced-motion`対応含む。[詳細設計](plans/radiant-stargazing-haven.md) - PR #77
+- [x] 🚨✨[H] グループ作成時にタイトル入力欄が画面中央にスクロールされる: `GroupCard.tsx` の `autoFocusName` useEffect内にスクロール処理を追加し、`element.scrollIntoView({ behavior: 'smooth', block: 'center' })` を呼び出す。`prefers-reduced-motion`対応含む。[詳細設計](../plans/radiant-stargazing-haven.md) - PR #77
 
 - [x] 🚨🐛[S] 古いローカルデータによるFirebase上書き防止: 3-way mergeでstaleness検出をoverlapping groups比較に変更。extension reload後のデータ消失を防止。[PR #70](https://github.com/mtskf/Staaaash/pull/70)
 

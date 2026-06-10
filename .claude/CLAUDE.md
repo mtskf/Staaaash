@@ -2,7 +2,7 @@
 
 > Quick reference for AI coding assistants
 
-See `dev-docs/ARCHITECTURE.md` for implementation details, `dev-docs/SPEC.md` for features.
+See `.claude/docs/ARCHITECTURE.md` for implementation details, `.claude/docs/SPEC.md` for features.
 
 ## Overview
 
